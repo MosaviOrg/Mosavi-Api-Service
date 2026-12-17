@@ -1,0 +1,13 @@
+# ent generated code: collapsed in GitHub diffs by default and excluded from language statistics
+internal/ent/** linguist-generated=true
+internal/ent_user/** linguist-generated=true
+# Keep the schema and generate.go as regular (hand-maintained) source
+internal/ent/schema/** linguist-generated=false
+internal/ent/generate.go linguist-generated=false
+internal/ent_user/schema/** linguist-generated=false
+internal/ent_user/generate.go linguist-generated=false
+
+# Generated swag output under docs/ (hand-written .md documents are not covered)
+docs/docs.go linguist-generated=true
+docs/swagger.json linguist-generated=true
+docs/swagger.yaml linguist-generated=true

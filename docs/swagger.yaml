@@ -1,0 +1,2021 @@
+basePath: /
+definitions:
+  req.ChatInboxChannelParams:
+    properties:
+      chatId:
+        description: ChatID local channel ID, corresponding to the p tag value of
+          relay.event
+        type: string
+      lastReadAt:
+        description: LastReadAt timestamp (seconds) of the last message read in the
+          channel; pass 0 if never read. Used only for unreadCount
+        type: integer
+    type: object
+  req.ChatInboxParams:
+    properties:
+      channels:
+        description: |-
+          Channels all channel cursors uploaded on the first request (total at most 2000). Ignored when paging.
+          Empty = full-enumeration mode: the server takes all joined channels itself and treats each channel's lastReadAt as 0 (all unread)
+        items:
+          $ref: '#/definitions/req.ChatInboxChannelParams'
+        type: array
+      page:
+        description: Page channel page number (starting from 1); required when paging.
+          The first request returns page 1 by default
+        type: integer
+      requestId:
+        description: RequestID session ID returned by the first response; supplying
+          it enters paging mode
+        type: string
+      since:
+        description: Since global lower bound of events, 13-digit milliseconds (the
+          server divides by 1000 to seconds); pass 0 on the first request. Ignored
+          when paging (taken from the session)
+        type: integer
+    type: object
+  req.CreateMyProfileParams:
+    properties:
+      metadata:
+        $ref: '#/definitions/req.NostrEvent'
+    required:
+    - metadata
+    type: object
+  req.DeleteMemberEventsParams:
+    properties:
+      channelId:
+        type: string
+      pubkeys:
+        items:
+          type: string
+        maxItems: 100
+        minItems: 1
+        type: array
+      windowHours:
+        maximum: 168
+        minimum: 1
+        type: integer
+    required:
+    - channelId
+    - pubkeys
+    type: object
+  req.GetUserProfilesParams:
+    properties:
+      pubkeys:
+        items:
+          type: string
+        maxItems: 100
+        minItems: 1
+        type: array
+    required:
+    - pubkeys
+    type: object
+  req.NostrEvent:
+    properties:
+      content:
+        description: Content
+        type: string
+      created_at:
+        description: Unix timestamp
+        type: integer
+      id:
+        description: Event ID
+        type: string
+      kind:
+        description: 3001=post, 3002=comment, 3003=like, 5=delete
+        type: integer
+      pubkey:
+        description: Publisher public key
+        type: string
+      sig:
+        description: Signature
+        type: string
+      tags:
+        description: Tag array
+        items:
+          items:
+            type: string
+          type: array
+        type: array
+    type: object
+  req.PostFeedbackParams:
+    properties:
+      content:
+        example: this is a feedback content
+        type: string
+      log_url:
+        example: url1
+        type: string
+      media_urls:
+        example:
+        - url1
+        - ' url2'
+        items:
+          type: string
+        type: array
+    type: object
+  req.PostSubmitSpamReportParams:
+    properties:
+      report_id:
+        example: xxxxx
+        type: string
+      type:
+        enum:
+        - contact
+        - group
+        - channel
+        - moment
+        example: group
+        type: string
+    required:
+    - type
+    type: object
+  req.PostUserAccountDeactivateParams:
+    properties:
+      event:
+        $ref: '#/definitions/req.NostrEvent'
+    type: object
+  req.PreviewQRCodeParams:
+    properties:
+      scheme:
+        type: string
+    required:
+    - scheme
+    type: object
+  req.UpdateMyPreferencesParams:
+    properties:
+      requireApproval:
+        type: boolean
+    required:
+    - requireApproval
+    type: object
+  req.UpdateMyProfileParams:
+    properties:
+      metadata:
+        $ref: '#/definitions/req.NostrEvent'
+    required:
+    - metadata
+    type: object
+  req.VerifyApkParams:
+    properties:
+      cert_sha256:
+        type: string
+      hash:
+        type: string
+      package_name:
+        type: string
+    required:
+    - cert_sha256
+    - package_name
+    type: object
+  res.AdminKeyInfo:
+    properties:
+      createdAt:
+        type: integer
+      encryptPubkey:
+        type: string
+      encryptedPrivateKey:
+        type: string
+    type: object
+  res.ChatEventsResponse:
+    properties:
+      events:
+        items:
+          $ref: '#/definitions/res.ChatInboxEvent'
+        type: array
+      hasMore:
+        type: boolean
+      nextSince:
+        type: integer
+    type: object
+  res.ChatInboxEvent:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: integer
+      id:
+        type: string
+      kind:
+        type: integer
+      pubkey:
+        type: string
+      sig:
+        type: string
+      tags:
+        items:
+          items:
+            type: string
+          type: array
+        type: array
+    type: object
+  res.ChatInboxItem:
+    properties:
+      chatId:
+        type: string
+      eventList:
+        items:
+          $ref: '#/definitions/res.ChatInboxEvent'
+        type: array
+      lastEventAt:
+        type: integer
+      lastEventId:
+        type: string
+      unreadCount:
+        type: integer
+    type: object
+  res.ChatInboxResponse:
+    properties:
+      hasMore:
+        type: boolean
+      list:
+        items:
+          $ref: '#/definitions/res.ChatInboxItem'
+        type: array
+      nextSince:
+        type: integer
+      page:
+        type: integer
+      requestId:
+        type: string
+      totalPages:
+        type: integer
+    type: object
+  res.DeleteMemberEventsResponse:
+    properties:
+      deletedCount:
+        type: integer
+      eventIds:
+        items:
+          type: string
+        type: array
+    type: object
+  res.GetAdminKeysResponse:
+    properties:
+      adminPrivateKeys:
+        items:
+          $ref: '#/definitions/res.AdminKeyInfo'
+        type: array
+      groupId:
+        type: string
+    type: object
+  res.GetGenPubkeyByGroupId:
+    properties:
+      genPubkey:
+        type: string
+    type: object
+  res.GetGroupMembersResponse:
+    properties:
+      groupMembers:
+        items:
+          type: string
+        type: array
+    type: object
+  res.GetSessionKeysAllResponse:
+    properties:
+      sessionKeysList:
+        items:
+          $ref: '#/definitions/res.GetSessionKeysResponse'
+        type: array
+    type: object
+  res.GetSessionKeysResponse:
+    properties:
+      groupId:
+        type: string
+      sessionKeys:
+        items:
+          $ref: '#/definitions/res.SessionKeyInfo'
+        type: array
+    type: object
+  res.GetUserGroupsResponse:
+    properties:
+      groupIds:
+        items:
+          type: string
+        type: array
+    type: object
+  res.GetUserProfileResponse:
+    properties:
+      about:
+        type: string
+      avatar:
+        type: string
+      createdAt:
+        type: integer
+      deleted:
+        type: boolean
+      gender:
+        type: string
+      location:
+        type: string
+      lud16:
+        type: string
+      name:
+        type: string
+      nip05:
+        type: string
+      pubkey:
+        type: string
+    type: object
+  res.GetUserProfilesResponse:
+    properties:
+      profiles:
+        items:
+          $ref: '#/definitions/res.GetUserProfileResponse'
+        type: array
+    type: object
+  res.MonthlyActiveUsersItem:
+    properties:
+      mau:
+        type: integer
+      mau_android:
+        type: integer
+      mau_ios:
+        type: integer
+      month:
+        type: string
+    type: object
+  res.MyPreferences:
+    properties:
+      requireApproval:
+        type: boolean
+    type: object
+  res.RelayUserStatsComparison:
+    properties:
+      daily_active_users:
+        type: integer
+      daily_active_users_android:
+        type: integer
+      daily_active_users_ios:
+        type: integer
+      date:
+        type: string
+      new_users:
+        type: integer
+    type: object
+  res.RelayUserStatsResponse:
+    properties:
+      base_date:
+        type: string
+      comparison_data:
+        items:
+          $ref: '#/definitions/res.RelayUserStatsComparison'
+        type: array
+      countly_new_users_android_before_1_8:
+        type: integer
+      countly_new_users_android_since_1_8:
+        type: integer
+      countly_new_users_ios_before_1_8:
+        type: integer
+      countly_new_users_ios_since_1_8:
+        type: integer
+      daily_active_users:
+        type: integer
+      daily_active_users_android:
+        type: integer
+      daily_active_users_ios:
+        type: integer
+      dau_android_cn_apk:
+        type: integer
+      dau_android_domestic:
+        type: integer
+      dau_android_gp_cn:
+        type: integer
+      dau_android_overseas:
+        type: integer
+      dau_domestic:
+        type: integer
+      dau_ios_domestic:
+        type: integer
+      dau_ios_overseas:
+        type: integer
+      dau_overseas:
+        type: integer
+      monthly_active_users:
+        items:
+          $ref: '#/definitions/res.MonthlyActiveUsersItem'
+        type: array
+      new_users:
+        type: integer
+      new_users_android:
+        type: integer
+      new_users_ios:
+        type: integer
+      posthog_new_users_android:
+        type: integer
+      posthog_new_users_android_domestic:
+        type: integer
+      posthog_new_users_android_overseas:
+        type: integer
+      posthog_new_users_ios:
+        type: integer
+      posthog_new_users_ios_domestic:
+        type: integer
+      posthog_new_users_ios_overseas:
+        type: integer
+      total_users:
+        type: integer
+      total_users_android:
+        type: integer
+      total_users_ios:
+        type: integer
+      weekly_active_users:
+        items:
+          $ref: '#/definitions/res.WeeklyActiveUsersItem'
+        type: array
+    type: object
+  res.Result-any:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_ChatEventsResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.ChatEventsResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_ChatInboxResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.ChatInboxResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetAdminKeysResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetAdminKeysResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetGenPubkeyByGroupId:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetGenPubkeyByGroupId'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetGroupMembersResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetGroupMembersResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetSessionKeysAllResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetSessionKeysAllResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetSessionKeysResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetSessionKeysResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetUserGroupsResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetUserGroupsResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_GetUserProfilesResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.GetUserProfilesResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_MyPreferences:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.MyPreferences'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_RelayUserStatsResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.RelayUserStatsResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_TranslateProcessResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.TranslateProcessResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-res_VersionUpdateDataByLatestResponse:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/res.VersionUpdateDataByLatestResponse'
+        description: Data response payload
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.Result-string:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        description: Data response payload
+        type: string
+      msg:
+        description: Msg response msg
+        type: string
+    required:
+    - code
+    - msg
+    type: object
+  res.ResultSuccess:
+    properties:
+      code:
+        description: Code response code
+        type: integer
+      data:
+        description: Data response payload
+        type: string
+      msg:
+        description: Msg response msg
+        type: string
+    type: object
+  res.SessionKeyInfo:
+    properties:
+      createdAt:
+        type: integer
+      decryptType:
+        type: integer
+      encryptPubkey:
+        type: string
+      encryptedSessionKey:
+        type: string
+    type: object
+  res.TranslateProcessResponse:
+    properties:
+      contacts:
+        items:
+          additionalProperties:
+            type: string
+          type: object
+        type: array
+    type: object
+  res.VersionUpdateDataByLatestResponse:
+    properties:
+      code:
+        type: integer
+      data: {}
+      msg:
+        type: string
+    type: object
+  res.WeeklyActiveUsersItem:
+    properties:
+      wau:
+        type: integer
+      wau_android:
+        type: integer
+      wau_ios:
+        type: integer
+      week_end:
+        type: string
+      week_start:
+        type: string
+    type: object
+  service.VerifyResponse:
+    properties:
+      package_name:
+        type: string
+    type: object
+  xerror.Error:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+    type: object
+host: api.example.com
+info:
+  contact:
+    name: Mosavi
+    url: https://github.com/MosaviOrg/Mosavi-Api-Service
+  description: HTTP API of Mosavi-Api-Service (user profile, chat inbox / message
+    sync, disappearing messages, proxies to the channel service).
+  license:
+    name: AGPL-3.0
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+  title: Mosavi API
+  version: "1.0"
+paths:
+  /api/v1/UserAccountDeactivate:
+    post:
+      consumes:
+      - application/json
+      description: Submit UserAccountDeactivate to the server
+      parameters:
+      - description: Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Transaction type
+        in: body
+        name: UserAccountDeactivate
+        schema:
+          $ref: '#/definitions/req.PostUserAccountDeactivateParams'
+      produces:
+      - application/json
+      responses:
+        "0":
+          description: ""
+        "4801":
+          description: UserAccountDeactivate save failure
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4802":
+          description: Content is required
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4803":
+          description: UserAccountDeactivate is limited
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4804":
+          description: UserAccountDeactivate limit query failure
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Submit UserAccountDeactivate to the server
+      tags:
+      - UserAccountDeactivate
+  /api/v1/catalog/resolve:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        The caller sends the Android package name plus the SHA256 of the X.509 signing certificate, and may optionally send the SHA256 of the APK file for an extra check.
+        On a hit it returns package_name; on a miss, or when hash is sent but does not match, it uniformly returns 6505 (anti-probing).
+
+        Request body fields:
+        - package_name (string, required): Android application package name. Use the value the client obtains at runtime from
+        Context.getPackageName(); no need to hard-code it. The signing service
+        writes two verification records per APK, so both installation sources hit:
+        · Re-signed package (rotated through the signing service): getPackageName() = randomized package name (e.g. abc.def.ghi_timestamp);
+        · Original package (distributed without re-signing): getPackageName() = original package name (e.g. com.bW9zYXZpMTYy.android).
+        Identity is guaranteed by cert_sha256 (only the official private key can produce it); package_name is only part of the composite key.
+        - cert_sha256 (string, required): SHA256 of the X.509 signing certificate, hex-encoded, 64 characters,
+        case-insensitive. Obtain it with `apksigner verify --print-certs` or Android
+        `PackageManager.signingInfo`.
+        - hash (string, optional): SHA256 of the APK file, hex-encoded, 64 characters, case-insensitive.
+        If sent, it is compared with apk_sha256 in the record; if not sent, a match on (pkg, cert_sha256) is enough.
+        Computing the APK file sha256 is slow on Android clients (50MB+), so it is recommended to omit it by default and
+        send it only when stricter precision is needed.
+
+        Response:
+        Hit (code=0): data contains only package_name, serving as the "verification passed" receipt.
+        Metadata held by the server (apk_sha256 / apk_filename / signed_at /
+        cert_filename / size, etc.) is not exposed; the client only needs to know pass / fail.
+        Miss (code=6505): data=null, msg="apk record not found".
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.VerifyApkParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.VerifyResponse'
+        "6502":
+          description: apk query failure (Redis query failed)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6503":
+          description: apk meta parse failure (corrupted JSON in Redis)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6505":
+          description: apk record not found (no hit, or cert_sha256 does not match)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Verify the authenticity of a signed APK
+      tags:
+      - apk
+  /api/v1/chat/me/events/sync:
+    get:
+      description: Incrementally sync the channel events (kind=4001) a user has received.
+        Takes since (13-digit milliseconds, createdAt of the last item of the previous
+        sync, 0 on first sync). Returns events of all joined channels with created_at>=since/1000,
+        in ascending created_at order, capped at 500 by the server; the client continues
+        with since=nextSince until hasMore=false and deduplicates by event.id.
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: 13-digit milliseconds, 0 on first sync
+        format: int64
+        in: query
+        name: since
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_ChatEventsResponse'
+        "4602":
+          description: Invalid since
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6702":
+          description: Event query failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Channel message sync
+      tags:
+      - chat-message
+  /api/v1/chat/me/inbox:
+    post:
+      consumes:
+      - application/json
+      description: Paged session by requestId. On the first request (no requestId)
+        upload all channels {since (13-digit milliseconds), channels:[{chatId, lastReadAt
+        (seconds)}]} (<=2000); the server stages them in Redis and returns requestId
+        + page 1; if channels is empty it enters full-enumeration mode (the server
+        takes all joined channels itself and treats each channel's lastReadAt as 0).
+        Paging requests {requestId, page} carry only the cursor. unreadCount is the
+        real count over the open interval created_at>lastReadAt (msg_type=1 only,
+        excluding the user's own); eventList is the latest 100 events per channel
+        over the closed interval created_at>=since/1000 (all msg_type, including the
+        user's own), ordered by created_at desc. Response {requestId, page, totalPages,
+        hasMore, nextSince, list}.
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: First request {since, channels} or paging request {requestId,
+          page}
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.ChatInboxParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_ChatInboxResponse'
+        "4601":
+          description: request params format error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4602":
+          description: Invalid parameters / channels exceeds 2000 / paging request
+            missing requestId
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6701":
+          description: Membership check query failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6702":
+          description: Channel message query failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6703":
+          description: Session expired, resend the whole body
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Aggregated channel message pull
+      tags:
+      - chat-inbox
+  /api/v1/chat/me/messages:
+    get:
+      description: Query the history messages (kind=4001) of a given channel. Takes
+        since (13-digit milliseconds), chatId (required), direction (before/after),
+        pageSize (1..200). after takes created_at>=since/1000 and before takes <=since/1000;
+        both return in ascending created_at order; a result count <pageSize means
+        the boundary was reached; the client deduplicates by (createdAt,messageId).
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: 13-digit milliseconds, query anchor
+        format: int64
+        in: query
+        name: since
+        required: true
+        type: integer
+      - description: Channel ID
+        in: query
+        name: chatId
+        required: true
+        type: string
+      - description: before / after
+        in: query
+        name: direction
+        required: true
+        type: string
+      - description: 1..200
+        in: query
+        name: pageSize
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_ChatEventsResponse'
+        "4602":
+          description: Invalid parameters / missing chatId / invalid direction / pageSize
+            out of range
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6702":
+          description: Event query failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Chat history message query
+      tags:
+      - chat-message
+  /api/v1/feedback:
+    post:
+      consumes:
+      - application/json
+      description: Submit feedback to the server
+      parameters:
+      - description: Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Transaction type
+        in: body
+        name: WithdrawalValidate
+        schema:
+          $ref: '#/definitions/req.PostFeedbackParams'
+      produces:
+      - application/json
+      responses:
+        "0":
+          description: ""
+        "4801":
+          description: Feedback save failure
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4802":
+          description: Content is required
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4803":
+          description: Feedback is limited
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4804":
+          description: Feedback limit query failure
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Submit feedback to the server
+      tags:
+      - feedback
+  /api/v1/gen-pubkey:
+    get:
+      description: |-
+        Get the list of session keys for a user.
+        - If 'group_id' is provided, returns session keys for that group.
+        - If 'group_id' is not provided, returns session keys for all groups the user belongs to.
+      parameters:
+      - description: Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Group ID
+        in: query
+        name: group_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_GetGenPubkeyByGroupId'
+        "4708":
+          description: No generated public key found for the group
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve session keys
+      tags:
+      - session
+  /api/v1/group/admin-keys:
+    get:
+      description: Get the list of encrypted admin private keys for a group
+      parameters:
+      - description: Admin Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Group ID
+        in: query
+        name: group_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Admin private keys
+          schema:
+            $ref: '#/definitions/res.Result-res_GetAdminKeysResponse'
+        "4705":
+          description: Failed to query admin private keys
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4706":
+          description: No admin private keys found
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve admin private keys
+      tags:
+      - admin
+  /api/v1/group/bot:
+    get:
+      description: Get the bot's public key
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Bot's public key
+          schema:
+            $ref: '#/definitions/res.Result-string'
+        "4701":
+          description: Bot public key not found
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve bot public key
+      tags:
+      - group
+  /api/v1/group/join:
+    get:
+      description: Allows a new member to join a group by scanning a QR code.
+      parameters:
+      - description: Group ID
+        in: query
+        name: group_id
+        required: true
+        type: string
+      - description: QR code creation time
+        in: query
+        name: created_at
+        required: true
+        type: string
+      - description: Public key of the sharing member
+        in: query
+        name: shared_pubkey
+        required: true
+        type: string
+      - description: Signature of group ID and creation time
+        in: query
+        name: sig
+        required: true
+        type: string
+      - description: Public key of the new member (verified by gateway)
+        in: header
+        name: Pubkey
+        required: true
+        type: string
+      - description: Public key of the new member (legacy; must equal the Pubkey header
+          when present)
+        in: query
+        name: pubkey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "11":
+          description: Group requires approval for new members
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "12":
+          description: An unknown error occurred while joining the group
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "16":
+          description: Too many group join attempts
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "200":
+          description: Session keys for the group
+          schema:
+            $ref: '#/definitions/res.Result-res_GetSessionKeysResponse'
+      summary: Join group by QR code
+      tags:
+      - group
+  /api/v1/group/members:
+    get:
+      description: |-
+        Get the list of group members for a group
+        The caller (verified Pubkey header) must be a current member of the group, except for trusted backend services.
+      parameters:
+      - description: Caller Public Key (verified by gateway)
+        in: header
+        name: Pubkey
+        required: true
+        type: string
+      - description: Group ID
+        in: query
+        name: group_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Group members
+          schema:
+            $ref: '#/definitions/res.Result-res_GetGroupMembersResponse'
+        "4605":
+          description: Group ID is required
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4704":
+          description: Failed to query group members
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4709":
+          description: Caller is not a member of the group
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve group members
+      tags:
+      - group
+  /api/v1/group/user-groups:
+    get:
+      description: Get the list of group IDs associated with a user based on their
+        public key
+      parameters:
+      - description: Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User's group IDs
+          schema:
+            $ref: '#/definitions/res.Result-res_GetUserGroupsResponse'
+        "4604":
+          description: Pubkey is required in headers
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4702":
+          description: No groups found for the user
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve user's group IDs
+      tags:
+      - group
+  /api/v1/group/user_groups:
+    get:
+      description: |-
+        Get the list of group IDs associated with a user based on their public key
+        Only the caller's own groups can be queried (the pubkey query parameter must equal the verified Pubkey header), except for trusted backend services.
+      parameters:
+      - description: Caller Public Key (verified by gateway)
+        in: header
+        name: Pubkey
+        required: true
+        type: string
+      - description: Public Key
+        in: query
+        name: pubkey
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User's group IDs
+          schema:
+            $ref: '#/definitions/res.Result-res_GetUserGroupsResponse'
+        "4604":
+          description: Pubkey is required in headers
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4702":
+          description: No groups found for the user
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4709":
+          description: Caller is not allowed to query this pubkey
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve user's group IDs
+      tags:
+      - group
+  /api/v1/internal/lease/lookup:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        The caller sends the Android package name plus the SHA256 of the X.509 signing certificate, and may optionally send the SHA256 of the APK file for an extra check.
+        On a hit it returns package_name; on a miss, or when hash is sent but does not match, it uniformly returns 6505 (anti-probing).
+
+        Request body fields:
+        - package_name (string, required): Android application package name. Use the value the client obtains at runtime from
+        Context.getPackageName(); no need to hard-code it. The signing service
+        writes two verification records per APK, so both installation sources hit:
+        · Re-signed package (rotated through the signing service): getPackageName() = randomized package name (e.g. abc.def.ghi_timestamp);
+        · Original package (distributed without re-signing): getPackageName() = original package name (e.g. com.bW9zYXZpMTYy.android).
+        Identity is guaranteed by cert_sha256 (only the official private key can produce it); package_name is only part of the composite key.
+        - cert_sha256 (string, required): SHA256 of the X.509 signing certificate, hex-encoded, 64 characters,
+        case-insensitive. Obtain it with `apksigner verify --print-certs` or Android
+        `PackageManager.signingInfo`.
+        - hash (string, optional): SHA256 of the APK file, hex-encoded, 64 characters, case-insensitive.
+        If sent, it is compared with apk_sha256 in the record; if not sent, a match on (pkg, cert_sha256) is enough.
+        Computing the APK file sha256 is slow on Android clients (50MB+), so it is recommended to omit it by default and
+        send it only when stricter precision is needed.
+
+        Response:
+        Hit (code=0): data contains only package_name, serving as the "verification passed" receipt.
+        Metadata held by the server (apk_sha256 / apk_filename / signed_at /
+        cert_filename / size, etc.) is not exposed; the client only needs to know pass / fail.
+        Miss (code=6505): data=null, msg="apk record not found".
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.VerifyApkParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.VerifyResponse'
+        "6502":
+          description: apk query failure (Redis query failed)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6503":
+          description: apk meta parse failure (corrupted JSON in Redis)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6505":
+          description: apk record not found (no hit, or cert_sha256 does not match)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Verify the authenticity of a signed APK
+      tags:
+      - apk
+  /api/v1/keys:
+    get:
+      description: |-
+        Get the list of session keys for a user.
+        - If 'group_id' is provided, returns session keys for that group.
+        - If 'group_id' is not provided, returns session keys for all groups the user belongs to.
+      parameters:
+      - description: Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Group ID
+        in: query
+        name: group_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Session keys for all groups
+          schema:
+            $ref: '#/definitions/res.Result-res_GetSessionKeysAllResponse'
+        "4703":
+          description: Failed to query session keys
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Retrieve session keys
+      tags:
+      - session
+  /api/v1/lease/lookup:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        The caller sends the Android package name plus the SHA256 of the X.509 signing certificate, and may optionally send the SHA256 of the APK file for an extra check.
+        On a hit it returns package_name; on a miss, or when hash is sent but does not match, it uniformly returns 6505 (anti-probing).
+
+        Request body fields:
+        - package_name (string, required): Android application package name. Use the value the client obtains at runtime from
+        Context.getPackageName(); no need to hard-code it. The signing service
+        writes two verification records per APK, so both installation sources hit:
+        · Re-signed package (rotated through the signing service): getPackageName() = randomized package name (e.g. abc.def.ghi_timestamp);
+        · Original package (distributed without re-signing): getPackageName() = original package name (e.g. com.bW9zYXZpMTYy.android).
+        Identity is guaranteed by cert_sha256 (only the official private key can produce it); package_name is only part of the composite key.
+        - cert_sha256 (string, required): SHA256 of the X.509 signing certificate, hex-encoded, 64 characters,
+        case-insensitive. Obtain it with `apksigner verify --print-certs` or Android
+        `PackageManager.signingInfo`.
+        - hash (string, optional): SHA256 of the APK file, hex-encoded, 64 characters, case-insensitive.
+        If sent, it is compared with apk_sha256 in the record; if not sent, a match on (pkg, cert_sha256) is enough.
+        Computing the APK file sha256 is slow on Android clients (50MB+), so it is recommended to omit it by default and
+        send it only when stricter precision is needed.
+
+        Response:
+        Hit (code=0): data contains only package_name, serving as the "verification passed" receipt.
+        Metadata held by the server (apk_sha256 / apk_filename / signed_at /
+        cert_filename / size, etc.) is not exposed; the client only needs to know pass / fail.
+        Miss (code=6505): data=null, msg="apk record not found".
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.VerifyApkParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.VerifyResponse'
+        "6502":
+          description: apk query failure (Redis query failed)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6503":
+          description: apk meta parse failure (corrupted JSON in Redis)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6505":
+          description: apk record not found (no hit, or cert_sha256 does not match)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Verify the authenticity of a signed APK
+      tags:
+      - apk
+  /api/v1/links/preview:
+    get:
+      description: Check that the pubkey header exists (it is not forwarded to the
+        channel service), then route by linkCode prefix; ch_ calls the channel service
+        GET /internal/v1/links/preview; gr_ is not supported yet (reserved); any other
+        prefix is invalid. The response data structure is the one returned by the
+        channel service.
+      parameters:
+      - description: Caller public key (only existence is checked, not forwarded to
+          the channel service)
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Invite code (ch_ channel / gr_ group)
+        in: query
+        name: linkCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success; data is the channel service's link preview, passed
+            through
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4601":
+          description: Missing linkCode
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6621":
+          description: Channel internal service unreachable / timed out / failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6622":
+          description: Invalid linkCode prefix (neither ch_ nor gr_)
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6623":
+          description: gr_ group preview is not supported yet
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Invite link preview (shared by channels / groups)
+      tags:
+      - channel-proxy
+  /api/v1/me/channels:
+    get:
+      description: Decrypt, call the channel service GET /internal/v1/me/channels,
+        and pass the raw response through. Incrementally syncs "all channels I belong
+        to + my state in each channel"; since omitted or 0 returns the full set. The
+        business logic (delta / state / merge sorting / name filling) is implemented
+        on the channel side and is not repeated in this layer. The response data structure
+        is the one returned by the channel service (Mosavi-Channel-Service).
+      parameters:
+      - description: Caller public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: 13-digit milliseconds; last sync timestamp, omitted or 0 returns
+          the full set
+        format: int64
+        in: query
+        name: since
+        type: integer
+      - description: Page number, starting from 1 (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20, max 1000)
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success; data is the channel service's my-channel list, passed
+            through
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6621":
+          description: Channel internal service unreachable / timed out / failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Fetch my channel list
+      tags:
+      - channel-proxy
+  /api/v1/me/preferences:
+    get:
+      description: Read the current user's preferences; if there is no preference
+        row, the default requireApproval=false is returned. Requires the pubkey header.
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_MyPreferences'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6611":
+          description: Preference query failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Fetch my preferences (combined)
+      tags:
+      - user-preference
+    put:
+      consumes:
+      - application/json
+      description: Update the current user's preferences (phase 1, requireApproval
+        only). Requires the pubkey header.
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Preferences
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.UpdateMyPreferencesParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4601":
+          description: requireApproval missing / not a boolean
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6612":
+          description: Preference write failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Update my preferences
+      tags:
+      - user-preference
+  /api/v1/me/profile:
+    post:
+      consumes:
+      - application/json
+      description: The client submits a kind=0 metadata event; after checking that
+        the user does not exist, the supported fields are saved and published to the
+        Relay. Requires the pubkey header; metadata.pubkey must match it and pass
+        signature verification.
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: metadata event (kind=0)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.CreateMyProfileParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4601":
+          description: request params format error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4602":
+          description: content parse failed / name missing / kind is not 0
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6602":
+          description: metadata.pubkey mismatch or invalid signature
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6603":
+          description: Failed to save user profile
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6604":
+          description: Relay publish failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6605":
+          description: User profile already exists
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Create the current user's profile
+      tags:
+      - user-profile
+    put:
+      consumes:
+      - application/json
+      description: The client submits a kind=0 metadata event; the supported fields
+        are saved (only fields present in content are updated, absent fields stay
+        unchanged) and then published to the Relay. Requires the pubkey header; metadata.pubkey
+        must match it and pass signature verification.
+      parameters:
+      - description: User public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: metadata event (kind=0)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.UpdateMyProfileParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4601":
+          description: request params format error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4602":
+          description: content parse failed / name missing / kind is not 0
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6602":
+          description: metadata.pubkey mismatch or invalid signature
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6603":
+          description: Failed to save user profile
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6604":
+          description: Relay publish failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Update the current user's profile
+      tags:
+      - user-profile
+  /api/v1/qrcode/preview:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        When the in-app QR scan local allow-list cannot recognize a scheme, report that scheme for a server-side fallback check.
+        It only checks whether the scheme is a valid Mosavi App own-protocol scheme; it does not parse the QR business type
+        and returns no business metadata such as group / channel.
+
+        Request body fields:
+        - scheme (string, required): the protocol scheme in the QR code (e.g. for `potato://channel?...`
+        report only `potato`, without `://`, path or query). The format must match `^[A-Za-z][A-Za-z0-9+.-]*$`,
+        length 1-128; case-insensitive (the server lowercases it before checking the allow-list).
+
+        Response:
+        Valid (code=0): data=null, msg="success".
+        Unrecognized / not supported yet (code=6506): data=null.
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.PreviewQRCodeParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Valid scheme; code=0, data=null
+          schema:
+            $ref: '#/definitions/res.ResultSuccess'
+        "4601":
+          description: scheme missing / empty
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4602":
+          description: scheme too long / invalid format
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6502":
+          description: Allow-list query failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6506":
+          description: scheme unrecognized / not supported yet
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: QR code scheme validity check
+      tags:
+      - qrcode
+  /api/v1/search:
+    get:
+      description: Decrypt, call the channel service GET /internal/v1/search, and
+        pass the raw response through. The first screen always uses page 1; continued
+        loading goes through /api/v1/search/channels. The response data structure
+        is the one returned by the channel service.
+      parameters:
+      - description: Caller public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Search keyword
+        in: query
+        name: keyword
+        required: true
+        type: string
+      - description: Page number (always 1 for the first screen)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20, max 100)
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success; data is the channel service's search result, passed
+            through
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4601":
+          description: Missing keyword
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6621":
+          description: Channel internal service unreachable / timed out / failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Aggregated search (first screen of unjoined channels)
+      tags:
+      - channel-proxy
+  /api/v1/search/channels:
+    get:
+      description: Decrypt, call the channel service GET /internal/v1/search/channels,
+        and pass the raw response through. Continued loading (page>=2); the first
+        screen, page=1, goes through /api/v1/search. The response data structure is
+        the one returned by the channel service.
+      parameters:
+      - description: Caller public key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Search keyword
+        in: query
+        name: keyword
+        required: true
+        type: string
+      - description: Scope (unjoined)
+        in: query
+        name: scope
+        type: string
+      - description: Page number (continued loading, >=2)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success; data is the channel service's search result, passed
+            through
+          schema:
+            $ref: '#/definitions/res.Result-any'
+        "4601":
+          description: Missing keyword
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4604":
+          description: Missing pubkey header
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6621":
+          description: Channel internal service unreachable / timed out / failed
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Search unjoined channels (continued loading, load more)
+      tags:
+      - channel-proxy
+  /api/v1/submitSpamReport:
+    post:
+      consumes:
+      - application/json
+      description: Submit feedback to the server
+      parameters:
+      - description: Public Key
+        in: header
+        name: pubkey
+        required: true
+        type: string
+      - description: Transaction type
+        in: body
+        name: WithdrawalValidate
+        schema:
+          $ref: '#/definitions/req.PostSubmitSpamReportParams'
+      produces:
+      - application/json
+      responses:
+        "0":
+          description: ""
+      summary: Submit feedback to the server
+      tags:
+      - feedback
+  /api/v1/translateProcess/{language}:
+    post:
+      consumes:
+      - application/json
+      description: Sort alphabetically.
+      parameters:
+      - description: zh,jp,en,ru
+        in: query
+        name: language
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "0":
+          description: success
+          schema:
+            $ref: '#/definitions/res.Result-res_TranslateProcessResponse'
+      summary: TranslateProcess
+      tags:
+      - translateProcess
+  /api/v1/version_update/{language}:
+    get:
+      consumes:
+      - application/json
+      description: VersionUpdate get
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: success
+          schema:
+            $ref: '#/definitions/res.Result-res_VersionUpdateDataByLatestResponse'
+        "4600":
+          description: internal server error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: VersionUpdate get
+      tags:
+      - VersionUpdate
+  /internal/v1/events/deletions:
+    post:
+      consumes:
+      - application/json
+      description: Internal service-to-service call that deletes the recent channel
+        messages of blocked users by pubkeys + channelId + time window, and publishes
+        a kind5 deletion event to the Relay. No match is treated as idempotent success.
+        Governed by the internal network / gateway; no self-authentication.
+      parameters:
+      - description: channelId / pubkeys[] / windowHours (optional, default 24)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.DeleteMemberEventsParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.DeleteMemberEventsResponse'
+        "4601":
+          description: request params format error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4602":
+          description: request params validate error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6711":
+          description: Failed to query deletable events
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6712":
+          description: Failed to publish kind5 to relays
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Delete member events by filter (internal)
+      tags:
+      - event-deletion
+  /internal/v1/stats:
+    get:
+      description: Returns total users and new users based on relay events
+      parameters:
+      - description: Date in YYYY-MM-DD, defaults to yesterday in configured timezone
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_RelayUserStatsResponse'
+        "6101":
+          description: Failed to query relay user stats
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6102":
+          description: Failed to query relay user count from relays
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Get relay based user statistics
+      tags:
+      - stats
+  /internal/v1/users/profiles:
+    post:
+      consumes:
+      - application/json
+      description: Internal service-to-service call that queries user profiles in
+        bulk by pubkeys. Pubkeys that are not found are omitted from profiles; if
+        none are found, an empty array is returned and it is still a success. Governed
+        by the internal network / gateway; no self-authentication.
+      parameters:
+      - description: List of public keys to query (64-character HEX, non-empty, at
+          most 100)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/req.GetUserProfilesParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/res.Result-res_GetUserProfilesResponse'
+        "4601":
+          description: request params format error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "4602":
+          description: request params validate error
+          schema:
+            $ref: '#/definitions/xerror.Error'
+        "6601":
+          description: Failed to query user profiles
+          schema:
+            $ref: '#/definitions/xerror.Error'
+      summary: Query user profiles in bulk by public key (internal)
+      tags:
+      - user-profile
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

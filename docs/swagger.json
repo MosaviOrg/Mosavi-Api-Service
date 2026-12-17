@@ -1,0 +1,2816 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "HTTP API of Mosavi-Api-Service (user profile, chat inbox / message sync, disappearing messages, proxies to the channel service).",
+        "title": "Mosavi API",
+        "contact": {
+            "name": "Mosavi",
+            "url": "https://github.com/MosaviOrg/Mosavi-Api-Service"
+        },
+        "license": {
+            "name": "AGPL-3.0",
+            "url": "https://www.gnu.org/licenses/agpl-3.0.html"
+        },
+        "version": "1.0"
+    },
+    "host": "api.example.com",
+    "basePath": "/",
+    "paths": {
+        "/api/v1/UserAccountDeactivate": {
+            "post": {
+                "description": "Submit UserAccountDeactivate to the server",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "UserAccountDeactivate"
+                ],
+                "summary": "Submit UserAccountDeactivate to the server",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Transaction type",
+                        "name": "UserAccountDeactivate",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/req.PostUserAccountDeactivateParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "0": {
+                        "description": ""
+                    },
+                    "4801": {
+                        "description": "UserAccountDeactivate save failure",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4802": {
+                        "description": "Content is required",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4803": {
+                        "description": "UserAccountDeactivate is limited",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4804": {
+                        "description": "UserAccountDeactivate limit query failure",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/catalog/resolve": {
+            "post": {
+                "description": "The caller sends the Android package name plus the SHA256 of the X.509 signing certificate, and may optionally send the SHA256 of the APK file for an extra check.\nOn a hit it returns package_name; on a miss, or when hash is sent but does not match, it uniformly returns 6505 (anti-probing).\n\nRequest body fields:\n- package_name (string, required): Android application package name. Use the value the client obtains at runtime from\nContext.getPackageName(); no need to hard-code it. The signing service\nwrites two verification records per APK, so both installation sources hit:\n· Re-signed package (rotated through the signing service): getPackageName() = randomized package name (e.g. abc.def.ghi_timestamp);\n· Original package (distributed without re-signing): getPackageName() = original package name (e.g. com.bW9zYXZpMTYy.android).\nIdentity is guaranteed by cert_sha256 (only the official private key can produce it); package_name is only part of the composite key.\n- cert_sha256 (string, required): SHA256 of the X.509 signing certificate, hex-encoded, 64 characters,\ncase-insensitive. Obtain it with `apksigner verify --print-certs` or Android\n`PackageManager.signingInfo`.\n- hash (string, optional): SHA256 of the APK file, hex-encoded, 64 characters, case-insensitive.\nIf sent, it is compared with apk_sha256 in the record; if not sent, a match on (pkg, cert_sha256) is enough.\nComputing the APK file sha256 is slow on Android clients (50MB+), so it is recommended to omit it by default and\nsend it only when stricter precision is needed.\n\nResponse:\nHit (code=0): data contains only package_name, serving as the \"verification passed\" receipt.\nMetadata held by the server (apk_sha256 / apk_filename / signed_at /\ncert_filename / size, etc.) is not exposed; the client only needs to know pass / fail.\nMiss (code=6505): data=null, msg=\"apk record not found\".",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apk"
+                ],
+                "summary": "Verify the authenticity of a signed APK",
+                "parameters": [
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.VerifyApkParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/service.VerifyResponse"
+                        }
+                    },
+                    "6502": {
+                        "description": "apk query failure (Redis query failed)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6503": {
+                        "description": "apk meta parse failure (corrupted JSON in Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6505": {
+                        "description": "apk record not found (no hit, or cert_sha256 does not match)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/chat/me/events/sync": {
+            "get": {
+                "description": "Incrementally sync the channel events (kind=4001) a user has received. Takes since (13-digit milliseconds, createdAt of the last item of the previous sync, 0 on first sync). Returns events of all joined channels with created_at\u003e=since/1000, in ascending created_at order, capped at 500 by the server; the client continues with since=nextSince until hasMore=false and deduplicates by event.id.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chat-message"
+                ],
+                "summary": "Channel message sync",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "13-digit milliseconds, 0 on first sync",
+                        "name": "since",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_ChatEventsResponse"
+                        }
+                    },
+                    "4602": {
+                        "description": "Invalid since",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6702": {
+                        "description": "Event query failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/chat/me/inbox": {
+            "post": {
+                "description": "Paged session by requestId. On the first request (no requestId) upload all channels {since (13-digit milliseconds), channels:[{chatId, lastReadAt (seconds)}]} (\u003c=2000); the server stages them in Redis and returns requestId + page 1; if channels is empty it enters full-enumeration mode (the server takes all joined channels itself and treats each channel's lastReadAt as 0). Paging requests {requestId, page} carry only the cursor. unreadCount is the real count over the open interval created_at\u003elastReadAt (msg_type=1 only, excluding the user's own); eventList is the latest 100 events per channel over the closed interval created_at\u003e=since/1000 (all msg_type, including the user's own), ordered by created_at desc. Response {requestId, page, totalPages, hasMore, nextSince, list}.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chat-inbox"
+                ],
+                "summary": "Aggregated channel message pull",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "First request {since, channels} or paging request {requestId, page}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.ChatInboxParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_ChatInboxResponse"
+                        }
+                    },
+                    "4601": {
+                        "description": "request params format error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4602": {
+                        "description": "Invalid parameters / channels exceeds 2000 / paging request missing requestId",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6701": {
+                        "description": "Membership check query failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6702": {
+                        "description": "Channel message query failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6703": {
+                        "description": "Session expired, resend the whole body",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/chat/me/messages": {
+            "get": {
+                "description": "Query the history messages (kind=4001) of a given channel. Takes since (13-digit milliseconds), chatId (required), direction (before/after), pageSize (1..200). after takes created_at\u003e=since/1000 and before takes \u003c=since/1000; both return in ascending created_at order; a result count \u003cpageSize means the boundary was reached; the client deduplicates by (createdAt,messageId).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chat-message"
+                ],
+                "summary": "Chat history message query",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "13-digit milliseconds, query anchor",
+                        "name": "since",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Channel ID",
+                        "name": "chatId",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "before / after",
+                        "name": "direction",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "1..200",
+                        "name": "pageSize",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_ChatEventsResponse"
+                        }
+                    },
+                    "4602": {
+                        "description": "Invalid parameters / missing chatId / invalid direction / pageSize out of range",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6702": {
+                        "description": "Event query failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/feedback": {
+            "post": {
+                "description": "Submit feedback to the server",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "feedback"
+                ],
+                "summary": "Submit feedback to the server",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Transaction type",
+                        "name": "WithdrawalValidate",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/req.PostFeedbackParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "0": {
+                        "description": ""
+                    },
+                    "4801": {
+                        "description": "Feedback save failure",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4802": {
+                        "description": "Content is required",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4803": {
+                        "description": "Feedback is limited",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4804": {
+                        "description": "Feedback limit query failure",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/gen-pubkey": {
+            "get": {
+                "description": "Get the list of session keys for a user.\n- If 'group_id' is provided, returns session keys for that group.\n- If 'group_id' is not provided, returns session keys for all groups the user belongs to.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "session"
+                ],
+                "summary": "Retrieve session keys",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Group ID",
+                        "name": "group_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetGenPubkeyByGroupId"
+                        }
+                    },
+                    "4708": {
+                        "description": "No generated public key found for the group",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/group/admin-keys": {
+            "get": {
+                "description": "Get the list of encrypted admin private keys for a group",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Retrieve admin private keys",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Group ID",
+                        "name": "group_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Admin private keys",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetAdminKeysResponse"
+                        }
+                    },
+                    "4705": {
+                        "description": "Failed to query admin private keys",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4706": {
+                        "description": "No admin private keys found",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/group/bot": {
+            "get": {
+                "description": "Get the bot's public key",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "group"
+                ],
+                "summary": "Retrieve bot public key",
+                "responses": {
+                    "200": {
+                        "description": "Bot's public key",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-string"
+                        }
+                    },
+                    "4701": {
+                        "description": "Bot public key not found",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/group/join": {
+            "get": {
+                "description": "Allows a new member to join a group by scanning a QR code.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "group"
+                ],
+                "summary": "Join group by QR code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Group ID",
+                        "name": "group_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "QR code creation time",
+                        "name": "created_at",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Public key of the sharing member",
+                        "name": "shared_pubkey",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Signature of group ID and creation time",
+                        "name": "sig",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Public key of the new member (verified by gateway)",
+                        "name": "Pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Public key of the new member (legacy; must equal the Pubkey header when present)",
+                        "name": "pubkey",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "11": {
+                        "description": "Group requires approval for new members",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "12": {
+                        "description": "An unknown error occurred while joining the group",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "16": {
+                        "description": "Too many group join attempts",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "200": {
+                        "description": "Session keys for the group",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetSessionKeysResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/group/members": {
+            "get": {
+                "description": "Get the list of group members for a group\nThe caller (verified Pubkey header) must be a current member of the group, except for trusted backend services.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "group"
+                ],
+                "summary": "Retrieve group members",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Caller Public Key (verified by gateway)",
+                        "name": "Pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Group ID",
+                        "name": "group_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Group members",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetGroupMembersResponse"
+                        }
+                    },
+                    "4605": {
+                        "description": "Group ID is required",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4704": {
+                        "description": "Failed to query group members",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4709": {
+                        "description": "Caller is not a member of the group",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/group/user-groups": {
+            "get": {
+                "description": "Get the list of group IDs associated with a user based on their public key",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "group"
+                ],
+                "summary": "Retrieve user's group IDs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User's group IDs",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetUserGroupsResponse"
+                        }
+                    },
+                    "4604": {
+                        "description": "Pubkey is required in headers",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4702": {
+                        "description": "No groups found for the user",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/group/user_groups": {
+            "get": {
+                "description": "Get the list of group IDs associated with a user based on their public key\nOnly the caller's own groups can be queried (the pubkey query parameter must equal the verified Pubkey header), except for trusted backend services.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "group"
+                ],
+                "summary": "Retrieve user's group IDs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Caller Public Key (verified by gateway)",
+                        "name": "Pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User's group IDs",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetUserGroupsResponse"
+                        }
+                    },
+                    "4604": {
+                        "description": "Pubkey is required in headers",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4702": {
+                        "description": "No groups found for the user",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4709": {
+                        "description": "Caller is not allowed to query this pubkey",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/internal/lease/lookup": {
+            "post": {
+                "description": "The caller sends the Android package name plus the SHA256 of the X.509 signing certificate, and may optionally send the SHA256 of the APK file for an extra check.\nOn a hit it returns package_name; on a miss, or when hash is sent but does not match, it uniformly returns 6505 (anti-probing).\n\nRequest body fields:\n- package_name (string, required): Android application package name. Use the value the client obtains at runtime from\nContext.getPackageName(); no need to hard-code it. The signing service\nwrites two verification records per APK, so both installation sources hit:\n· Re-signed package (rotated through the signing service): getPackageName() = randomized package name (e.g. abc.def.ghi_timestamp);\n· Original package (distributed without re-signing): getPackageName() = original package name (e.g. com.bW9zYXZpMTYy.android).\nIdentity is guaranteed by cert_sha256 (only the official private key can produce it); package_name is only part of the composite key.\n- cert_sha256 (string, required): SHA256 of the X.509 signing certificate, hex-encoded, 64 characters,\ncase-insensitive. Obtain it with `apksigner verify --print-certs` or Android\n`PackageManager.signingInfo`.\n- hash (string, optional): SHA256 of the APK file, hex-encoded, 64 characters, case-insensitive.\nIf sent, it is compared with apk_sha256 in the record; if not sent, a match on (pkg, cert_sha256) is enough.\nComputing the APK file sha256 is slow on Android clients (50MB+), so it is recommended to omit it by default and\nsend it only when stricter precision is needed.\n\nResponse:\nHit (code=0): data contains only package_name, serving as the \"verification passed\" receipt.\nMetadata held by the server (apk_sha256 / apk_filename / signed_at /\ncert_filename / size, etc.) is not exposed; the client only needs to know pass / fail.\nMiss (code=6505): data=null, msg=\"apk record not found\".",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apk"
+                ],
+                "summary": "Verify the authenticity of a signed APK",
+                "parameters": [
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.VerifyApkParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/service.VerifyResponse"
+                        }
+                    },
+                    "6502": {
+                        "description": "apk query failure (Redis query failed)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6503": {
+                        "description": "apk meta parse failure (corrupted JSON in Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6505": {
+                        "description": "apk record not found (no hit, or cert_sha256 does not match)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/keys": {
+            "get": {
+                "description": "Get the list of session keys for a user.\n- If 'group_id' is provided, returns session keys for that group.\n- If 'group_id' is not provided, returns session keys for all groups the user belongs to.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "session"
+                ],
+                "summary": "Retrieve session keys",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Group ID",
+                        "name": "group_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session keys for all groups",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetSessionKeysAllResponse"
+                        }
+                    },
+                    "4703": {
+                        "description": "Failed to query session keys",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/lease/lookup": {
+            "post": {
+                "description": "The caller sends the Android package name plus the SHA256 of the X.509 signing certificate, and may optionally send the SHA256 of the APK file for an extra check.\nOn a hit it returns package_name; on a miss, or when hash is sent but does not match, it uniformly returns 6505 (anti-probing).\n\nRequest body fields:\n- package_name (string, required): Android application package name. Use the value the client obtains at runtime from\nContext.getPackageName(); no need to hard-code it. The signing service\nwrites two verification records per APK, so both installation sources hit:\n· Re-signed package (rotated through the signing service): getPackageName() = randomized package name (e.g. abc.def.ghi_timestamp);\n· Original package (distributed without re-signing): getPackageName() = original package name (e.g. com.bW9zYXZpMTYy.android).\nIdentity is guaranteed by cert_sha256 (only the official private key can produce it); package_name is only part of the composite key.\n- cert_sha256 (string, required): SHA256 of the X.509 signing certificate, hex-encoded, 64 characters,\ncase-insensitive. Obtain it with `apksigner verify --print-certs` or Android\n`PackageManager.signingInfo`.\n- hash (string, optional): SHA256 of the APK file, hex-encoded, 64 characters, case-insensitive.\nIf sent, it is compared with apk_sha256 in the record; if not sent, a match on (pkg, cert_sha256) is enough.\nComputing the APK file sha256 is slow on Android clients (50MB+), so it is recommended to omit it by default and\nsend it only when stricter precision is needed.\n\nResponse:\nHit (code=0): data contains only package_name, serving as the \"verification passed\" receipt.\nMetadata held by the server (apk_sha256 / apk_filename / signed_at /\ncert_filename / size, etc.) is not exposed; the client only needs to know pass / fail.\nMiss (code=6505): data=null, msg=\"apk record not found\".",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apk"
+                ],
+                "summary": "Verify the authenticity of a signed APK",
+                "parameters": [
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.VerifyApkParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/service.VerifyResponse"
+                        }
+                    },
+                    "6502": {
+                        "description": "apk query failure (Redis query failed)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6503": {
+                        "description": "apk meta parse failure (corrupted JSON in Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6505": {
+                        "description": "apk record not found (no hit, or cert_sha256 does not match)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/links/preview": {
+            "get": {
+                "description": "Check that the pubkey header exists (it is not forwarded to the channel service), then route by linkCode prefix; ch_ calls the channel service GET /internal/v1/links/preview; gr_ is not supported yet (reserved); any other prefix is invalid. The response data structure is the one returned by the channel service.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "channel-proxy"
+                ],
+                "summary": "Invite link preview (shared by channels / groups)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Caller public key (only existence is checked, not forwarded to the channel service)",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Invite code (ch_ channel / gr_ group)",
+                        "name": "linkCode",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success; data is the channel service's link preview, passed through",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4601": {
+                        "description": "Missing linkCode",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6621": {
+                        "description": "Channel internal service unreachable / timed out / failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6622": {
+                        "description": "Invalid linkCode prefix (neither ch_ nor gr_)",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6623": {
+                        "description": "gr_ group preview is not supported yet",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me/channels": {
+            "get": {
+                "description": "Decrypt, call the channel service GET /internal/v1/me/channels, and pass the raw response through. Incrementally syncs \"all channels I belong to + my state in each channel\"; since omitted or 0 returns the full set. The business logic (delta / state / merge sorting / name filling) is implemented on the channel side and is not repeated in this layer. The response data structure is the one returned by the channel service (Mosavi-Channel-Service).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "channel-proxy"
+                ],
+                "summary": "Fetch my channel list",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Caller public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "13-digit milliseconds; last sync timestamp, omitted or 0 returns the full set",
+                        "name": "since",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number, starting from 1 (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (default 20, max 1000)",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success; data is the channel service's my-channel list, passed through",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6621": {
+                        "description": "Channel internal service unreachable / timed out / failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me/preferences": {
+            "get": {
+                "description": "Read the current user's preferences; if there is no preference row, the default requireApproval=false is returned. Requires the pubkey header.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-preference"
+                ],
+                "summary": "Fetch my preferences (combined)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_MyPreferences"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6611": {
+                        "description": "Preference query failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Update the current user's preferences (phase 1, requireApproval only). Requires the pubkey header.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-preference"
+                ],
+                "summary": "Update my preferences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Preferences",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.UpdateMyPreferencesParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4601": {
+                        "description": "requireApproval missing / not a boolean",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6612": {
+                        "description": "Preference write failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me/profile": {
+            "put": {
+                "description": "The client submits a kind=0 metadata event; the supported fields are saved (only fields present in content are updated, absent fields stay unchanged) and then published to the Relay. Requires the pubkey header; metadata.pubkey must match it and pass signature verification.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-profile"
+                ],
+                "summary": "Update the current user's profile",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "metadata event (kind=0)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.UpdateMyProfileParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4601": {
+                        "description": "request params format error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4602": {
+                        "description": "content parse failed / name missing / kind is not 0",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6602": {
+                        "description": "metadata.pubkey mismatch or invalid signature",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6603": {
+                        "description": "Failed to save user profile",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6604": {
+                        "description": "Relay publish failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "The client submits a kind=0 metadata event; after checking that the user does not exist, the supported fields are saved and published to the Relay. Requires the pubkey header; metadata.pubkey must match it and pass signature verification.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-profile"
+                ],
+                "summary": "Create the current user's profile",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "metadata event (kind=0)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.CreateMyProfileParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4601": {
+                        "description": "request params format error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4602": {
+                        "description": "content parse failed / name missing / kind is not 0",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6602": {
+                        "description": "metadata.pubkey mismatch or invalid signature",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6603": {
+                        "description": "Failed to save user profile",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6604": {
+                        "description": "Relay publish failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6605": {
+                        "description": "User profile already exists",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/qrcode/preview": {
+            "post": {
+                "description": "When the in-app QR scan local allow-list cannot recognize a scheme, report that scheme for a server-side fallback check.\nIt only checks whether the scheme is a valid Mosavi App own-protocol scheme; it does not parse the QR business type\nand returns no business metadata such as group / channel.\n\nRequest body fields:\n- scheme (string, required): the protocol scheme in the QR code (e.g. for `potato://channel?...`\nreport only `potato`, without `://`, path or query). The format must match `^[A-Za-z][A-Za-z0-9+.-]*$`,\nlength 1-128; case-insensitive (the server lowercases it before checking the allow-list).\n\nResponse:\nValid (code=0): data=null, msg=\"success\".\nUnrecognized / not supported yet (code=6506): data=null.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qrcode"
+                ],
+                "summary": "QR code scheme validity check",
+                "parameters": [
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.PreviewQRCodeParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Valid scheme; code=0, data=null",
+                        "schema": {
+                            "$ref": "#/definitions/res.ResultSuccess"
+                        }
+                    },
+                    "4601": {
+                        "description": "scheme missing / empty",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4602": {
+                        "description": "scheme too long / invalid format",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6502": {
+                        "description": "Allow-list query failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6506": {
+                        "description": "scheme unrecognized / not supported yet",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/search": {
+            "get": {
+                "description": "Decrypt, call the channel service GET /internal/v1/search, and pass the raw response through. The first screen always uses page 1; continued loading goes through /api/v1/search/channels. The response data structure is the one returned by the channel service.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "channel-proxy"
+                ],
+                "summary": "Aggregated search (first screen of unjoined channels)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Caller public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search keyword",
+                        "name": "keyword",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number (always 1 for the first screen)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (default 20, max 100)",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success; data is the channel service's search result, passed through",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4601": {
+                        "description": "Missing keyword",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6621": {
+                        "description": "Channel internal service unreachable / timed out / failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/search/channels": {
+            "get": {
+                "description": "Decrypt, call the channel service GET /internal/v1/search/channels, and pass the raw response through. Continued loading (page\u003e=2); the first screen, page=1, goes through /api/v1/search. The response data structure is the one returned by the channel service.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "channel-proxy"
+                ],
+                "summary": "Search unjoined channels (continued loading, load more)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Caller public key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search keyword",
+                        "name": "keyword",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Scope (unjoined)",
+                        "name": "scope",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number (continued loading, \u003e=2)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success; data is the channel service's search result, passed through",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-any"
+                        }
+                    },
+                    "4601": {
+                        "description": "Missing keyword",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4604": {
+                        "description": "Missing pubkey header",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6621": {
+                        "description": "Channel internal service unreachable / timed out / failed",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/submitSpamReport": {
+            "post": {
+                "description": "Submit feedback to the server",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "feedback"
+                ],
+                "summary": "Submit feedback to the server",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Public Key",
+                        "name": "pubkey",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Transaction type",
+                        "name": "WithdrawalValidate",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/req.PostSubmitSpamReportParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "0": {
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/translateProcess/{language}": {
+            "post": {
+                "description": "Sort alphabetically.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "translateProcess"
+                ],
+                "summary": "TranslateProcess",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "zh,jp,en,ru",
+                        "name": "language",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "0": {
+                        "description": "success",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_TranslateProcessResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/version_update/{language}": {
+            "get": {
+                "description": "VersionUpdate get",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "VersionUpdate"
+                ],
+                "summary": "VersionUpdate get",
+                "responses": {
+                    "200": {
+                        "description": "success",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_VersionUpdateDataByLatestResponse"
+                        }
+                    },
+                    "4600": {
+                        "description": "internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/v1/events/deletions": {
+            "post": {
+                "description": "Internal service-to-service call that deletes the recent channel messages of blocked users by pubkeys + channelId + time window, and publishes a kind5 deletion event to the Relay. No match is treated as idempotent success. Governed by the internal network / gateway; no self-authentication.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "event-deletion"
+                ],
+                "summary": "Delete member events by filter (internal)",
+                "parameters": [
+                    {
+                        "description": "channelId / pubkeys[] / windowHours (optional, default 24)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.DeleteMemberEventsParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.DeleteMemberEventsResponse"
+                        }
+                    },
+                    "4601": {
+                        "description": "request params format error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4602": {
+                        "description": "request params validate error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6711": {
+                        "description": "Failed to query deletable events",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6712": {
+                        "description": "Failed to publish kind5 to relays",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/v1/stats": {
+            "get": {
+                "description": "Returns total users and new users based on relay events",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stats"
+                ],
+                "summary": "Get relay based user statistics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Date in YYYY-MM-DD, defaults to yesterday in configured timezone",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_RelayUserStatsResponse"
+                        }
+                    },
+                    "6101": {
+                        "description": "Failed to query relay user stats",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6102": {
+                        "description": "Failed to query relay user count from relays",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/v1/users/profiles": {
+            "post": {
+                "description": "Internal service-to-service call that queries user profiles in bulk by pubkeys. Pubkeys that are not found are omitted from profiles; if none are found, an empty array is returned and it is still a success. Governed by the internal network / gateway; no self-authentication.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-profile"
+                ],
+                "summary": "Query user profiles in bulk by public key (internal)",
+                "parameters": [
+                    {
+                        "description": "List of public keys to query (64-character HEX, non-empty, at most 100)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/req.GetUserProfilesParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/res.Result-res_GetUserProfilesResponse"
+                        }
+                    },
+                    "4601": {
+                        "description": "request params format error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "4602": {
+                        "description": "request params validate error",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    },
+                    "6601": {
+                        "description": "Failed to query user profiles",
+                        "schema": {
+                            "$ref": "#/definitions/xerror.Error"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "req.ChatInboxChannelParams": {
+            "type": "object",
+            "properties": {
+                "chatId": {
+                    "description": "ChatID local channel ID, corresponding to the p tag value of relay.event",
+                    "type": "string"
+                },
+                "lastReadAt": {
+                    "description": "LastReadAt timestamp (seconds) of the last message read in the channel; pass 0 if never read. Used only for unreadCount",
+                    "type": "integer"
+                }
+            }
+        },
+        "req.ChatInboxParams": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "description": "Channels all channel cursors uploaded on the first request (total at most 2000). Ignored when paging.\nEmpty = full-enumeration mode: the server takes all joined channels itself and treats each channel's lastReadAt as 0 (all unread)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/req.ChatInboxChannelParams"
+                    }
+                },
+                "page": {
+                    "description": "Page channel page number (starting from 1); required when paging. The first request returns page 1 by default",
+                    "type": "integer"
+                },
+                "requestId": {
+                    "description": "RequestID session ID returned by the first response; supplying it enters paging mode",
+                    "type": "string"
+                },
+                "since": {
+                    "description": "Since global lower bound of events, 13-digit milliseconds (the server divides by 1000 to seconds); pass 0 on the first request. Ignored when paging (taken from the session)",
+                    "type": "integer"
+                }
+            }
+        },
+        "req.CreateMyProfileParams": {
+            "type": "object",
+            "required": [
+                "metadata"
+            ],
+            "properties": {
+                "metadata": {
+                    "$ref": "#/definitions/req.NostrEvent"
+                }
+            }
+        },
+        "req.DeleteMemberEventsParams": {
+            "type": "object",
+            "required": [
+                "channelId",
+                "pubkeys"
+            ],
+            "properties": {
+                "channelId": {
+                    "type": "string"
+                },
+                "pubkeys": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "windowHours": {
+                    "type": "integer",
+                    "maximum": 168,
+                    "minimum": 1
+                }
+            }
+        },
+        "req.GetUserProfilesParams": {
+            "type": "object",
+            "required": [
+                "pubkeys"
+            ],
+            "properties": {
+                "pubkeys": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "req.NostrEvent": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "description": "Content",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "Unix timestamp",
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Event ID",
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "3001=post, 3002=comment, 3003=like, 5=delete",
+                    "type": "integer"
+                },
+                "pubkey": {
+                    "description": "Publisher public key",
+                    "type": "string"
+                },
+                "sig": {
+                    "description": "Signature",
+                    "type": "string"
+                },
+                "tags": {
+                    "description": "Tag array",
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "req.PostFeedbackParams": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string",
+                    "example": "this is a feedback content"
+                },
+                "log_url": {
+                    "type": "string",
+                    "example": "url1"
+                },
+                "media_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "url1",
+                        " url2"
+                    ]
+                }
+            }
+        },
+        "req.PostSubmitSpamReportParams": {
+            "type": "object",
+            "required": [
+                "type"
+            ],
+            "properties": {
+                "report_id": {
+                    "type": "string",
+                    "example": "xxxxx"
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "contact",
+                        "group",
+                        "channel",
+                        "moment"
+                    ],
+                    "example": "group"
+                }
+            }
+        },
+        "req.PostUserAccountDeactivateParams": {
+            "type": "object",
+            "properties": {
+                "event": {
+                    "$ref": "#/definitions/req.NostrEvent"
+                }
+            }
+        },
+        "req.PreviewQRCodeParams": {
+            "type": "object",
+            "required": [
+                "scheme"
+            ],
+            "properties": {
+                "scheme": {
+                    "type": "string"
+                }
+            }
+        },
+        "req.UpdateMyPreferencesParams": {
+            "type": "object",
+            "required": [
+                "requireApproval"
+            ],
+            "properties": {
+                "requireApproval": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "req.UpdateMyProfileParams": {
+            "type": "object",
+            "required": [
+                "metadata"
+            ],
+            "properties": {
+                "metadata": {
+                    "$ref": "#/definitions/req.NostrEvent"
+                }
+            }
+        },
+        "req.VerifyApkParams": {
+            "type": "object",
+            "required": [
+                "cert_sha256",
+                "package_name"
+            ],
+            "properties": {
+                "cert_sha256": {
+                    "type": "string"
+                },
+                "hash": {
+                    "type": "string"
+                },
+                "package_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.AdminKeyInfo": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "integer"
+                },
+                "encryptPubkey": {
+                    "type": "string"
+                },
+                "encryptedPrivateKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.ChatEventsResponse": {
+            "type": "object",
+            "properties": {
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.ChatInboxEvent"
+                    }
+                },
+                "hasMore": {
+                    "type": "boolean"
+                },
+                "nextSince": {
+                    "type": "integer"
+                }
+            }
+        },
+        "res.ChatInboxEvent": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "integer"
+                },
+                "pubkey": {
+                    "type": "string"
+                },
+                "sig": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "res.ChatInboxItem": {
+            "type": "object",
+            "properties": {
+                "chatId": {
+                    "type": "string"
+                },
+                "eventList": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.ChatInboxEvent"
+                    }
+                },
+                "lastEventAt": {
+                    "type": "integer"
+                },
+                "lastEventId": {
+                    "type": "string"
+                },
+                "unreadCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "res.ChatInboxResponse": {
+            "type": "object",
+            "properties": {
+                "hasMore": {
+                    "type": "boolean"
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.ChatInboxItem"
+                    }
+                },
+                "nextSince": {
+                    "type": "integer"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "requestId": {
+                    "type": "string"
+                },
+                "totalPages": {
+                    "type": "integer"
+                }
+            }
+        },
+        "res.DeleteMemberEventsResponse": {
+            "type": "object",
+            "properties": {
+                "deletedCount": {
+                    "type": "integer"
+                },
+                "eventIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "res.GetAdminKeysResponse": {
+            "type": "object",
+            "properties": {
+                "adminPrivateKeys": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.AdminKeyInfo"
+                    }
+                },
+                "groupId": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.GetGenPubkeyByGroupId": {
+            "type": "object",
+            "properties": {
+                "genPubkey": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.GetGroupMembersResponse": {
+            "type": "object",
+            "properties": {
+                "groupMembers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "res.GetSessionKeysAllResponse": {
+            "type": "object",
+            "properties": {
+                "sessionKeysList": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.GetSessionKeysResponse"
+                    }
+                }
+            }
+        },
+        "res.GetSessionKeysResponse": {
+            "type": "object",
+            "properties": {
+                "groupId": {
+                    "type": "string"
+                },
+                "sessionKeys": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.SessionKeyInfo"
+                    }
+                }
+            }
+        },
+        "res.GetUserGroupsResponse": {
+            "type": "object",
+            "properties": {
+                "groupIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "res.GetUserProfileResponse": {
+            "type": "object",
+            "properties": {
+                "about": {
+                    "type": "string"
+                },
+                "avatar": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "integer"
+                },
+                "deleted": {
+                    "type": "boolean"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "lud16": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nip05": {
+                    "type": "string"
+                },
+                "pubkey": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.GetUserProfilesResponse": {
+            "type": "object",
+            "properties": {
+                "profiles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.GetUserProfileResponse"
+                    }
+                }
+            }
+        },
+        "res.MonthlyActiveUsersItem": {
+            "type": "object",
+            "properties": {
+                "mau": {
+                    "type": "integer"
+                },
+                "mau_android": {
+                    "type": "integer"
+                },
+                "mau_ios": {
+                    "type": "integer"
+                },
+                "month": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.MyPreferences": {
+            "type": "object",
+            "properties": {
+                "requireApproval": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "res.RelayUserStatsComparison": {
+            "type": "object",
+            "properties": {
+                "daily_active_users": {
+                    "type": "integer"
+                },
+                "daily_active_users_android": {
+                    "type": "integer"
+                },
+                "daily_active_users_ios": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "new_users": {
+                    "type": "integer"
+                }
+            }
+        },
+        "res.RelayUserStatsResponse": {
+            "type": "object",
+            "properties": {
+                "base_date": {
+                    "type": "string"
+                },
+                "comparison_data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.RelayUserStatsComparison"
+                    }
+                },
+                "countly_new_users_android_before_1_8": {
+                    "type": "integer"
+                },
+                "countly_new_users_android_since_1_8": {
+                    "type": "integer"
+                },
+                "countly_new_users_ios_before_1_8": {
+                    "type": "integer"
+                },
+                "countly_new_users_ios_since_1_8": {
+                    "type": "integer"
+                },
+                "daily_active_users": {
+                    "type": "integer"
+                },
+                "daily_active_users_android": {
+                    "type": "integer"
+                },
+                "daily_active_users_ios": {
+                    "type": "integer"
+                },
+                "dau_android_cn_apk": {
+                    "type": "integer"
+                },
+                "dau_android_domestic": {
+                    "type": "integer"
+                },
+                "dau_android_gp_cn": {
+                    "type": "integer"
+                },
+                "dau_android_overseas": {
+                    "type": "integer"
+                },
+                "dau_domestic": {
+                    "type": "integer"
+                },
+                "dau_ios_domestic": {
+                    "type": "integer"
+                },
+                "dau_ios_overseas": {
+                    "type": "integer"
+                },
+                "dau_overseas": {
+                    "type": "integer"
+                },
+                "monthly_active_users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.MonthlyActiveUsersItem"
+                    }
+                },
+                "new_users": {
+                    "type": "integer"
+                },
+                "new_users_android": {
+                    "type": "integer"
+                },
+                "new_users_ios": {
+                    "type": "integer"
+                },
+                "posthog_new_users_android": {
+                    "type": "integer"
+                },
+                "posthog_new_users_android_domestic": {
+                    "type": "integer"
+                },
+                "posthog_new_users_android_overseas": {
+                    "type": "integer"
+                },
+                "posthog_new_users_ios": {
+                    "type": "integer"
+                },
+                "posthog_new_users_ios_domestic": {
+                    "type": "integer"
+                },
+                "posthog_new_users_ios_overseas": {
+                    "type": "integer"
+                },
+                "total_users": {
+                    "type": "integer"
+                },
+                "total_users_android": {
+                    "type": "integer"
+                },
+                "total_users_ios": {
+                    "type": "integer"
+                },
+                "weekly_active_users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/res.WeeklyActiveUsersItem"
+                    }
+                }
+            }
+        },
+        "res.Result-any": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload"
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_ChatEventsResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.ChatEventsResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_ChatInboxResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.ChatInboxResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetAdminKeysResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetAdminKeysResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetGenPubkeyByGroupId": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetGenPubkeyByGroupId"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetGroupMembersResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetGroupMembersResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetSessionKeysAllResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetSessionKeysAllResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetSessionKeysResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetSessionKeysResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetUserGroupsResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetUserGroupsResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_GetUserProfilesResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.GetUserProfilesResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_MyPreferences": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.MyPreferences"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_RelayUserStatsResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.RelayUserStatsResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_TranslateProcessResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.TranslateProcessResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-res_VersionUpdateDataByLatestResponse": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/res.VersionUpdateDataByLatestResponse"
+                        }
+                    ]
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.Result-string": {
+            "type": "object",
+            "required": [
+                "code",
+                "msg"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "type": "string"
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.ResultSuccess": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code response code",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "Data response payload",
+                    "type": "string"
+                },
+                "msg": {
+                    "description": "Msg response msg",
+                    "type": "string"
+                }
+            }
+        },
+        "res.SessionKeyInfo": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "integer"
+                },
+                "decryptType": {
+                    "type": "integer"
+                },
+                "encryptPubkey": {
+                    "type": "string"
+                },
+                "encryptedSessionKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.TranslateProcessResponse": {
+            "type": "object",
+            "properties": {
+                "contacts": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "res.VersionUpdateDataByLatestResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {},
+                "msg": {
+                    "type": "string"
+                }
+            }
+        },
+        "res.WeeklyActiveUsersItem": {
+            "type": "object",
+            "properties": {
+                "wau": {
+                    "type": "integer"
+                },
+                "wau_android": {
+                    "type": "integer"
+                },
+                "wau_ios": {
+                    "type": "integer"
+                },
+                "week_end": {
+                    "type": "string"
+                },
+                "week_start": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.VerifyResponse": {
+            "type": "object",
+            "properties": {
+                "package_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "xerror.Error": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "msg": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    }
+}

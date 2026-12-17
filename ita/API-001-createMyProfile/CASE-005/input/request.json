@@ -1,0 +1,11 @@
+{
+  "metadata": {
+    "id": "1c1857d914b7be19d65fbfa7c5c76caadfafa422cbd48ad24f084952e603d100",
+    "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "created_at": 1000,
+    "kind": 0,
+    "content": "{\"name\":\"nickname\"}",
+    "sig": "9a7a090c8b244a47009e50674e6619e61d8b993e23deccf5079607e6ee1ef452c3d2da386c59830a3683d3bc037a92fdc0d922c8fabcb6af46d662993a9fa253",
+    "tags": []
+  }
+}

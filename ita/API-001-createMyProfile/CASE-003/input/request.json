@@ -1,0 +1,11 @@
+{
+  "metadata": {
+    "id": "9818249ba94fefe6d5c20c6dcd6f491205e1a511e0cdf8f42331289bfd7f0434",
+    "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "created_at": 1000,
+    "kind": 0,
+    "content": "{\"about\":\"x\"}",
+    "sig": "c8f702502111a7b2a193f8ed5c4ec1831a0a9231b2a5d698985c2510981c082a3d3c9faadcf1921beb587cb9a99fe863d228ca5ab73cb9d374d81ef308ee7685",
+    "tags": []
+  }
+}

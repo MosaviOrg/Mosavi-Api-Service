@@ -1,0 +1,11 @@
+{
+  "metadata": {
+    "id": "ad3d2b99764fce5098c0a6d50e48b9cf69a195a6a137d1c5a83115a08d29bc22",
+    "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "created_at": 1000,
+    "kind": 0,
+    "content": "{\"name\":\"alice\"}",
+    "sig": "f0139a84f72ddfd4cb539714a12712b039f393278fbaf78b8fc2b19cf5ae49b15a223d0685d7fcb42e9a89cb5682fc5f8e993bd12e50444ba70be37ef94ac9d9",
+    "tags": []
+  }
+}

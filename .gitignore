@@ -1,0 +1,46 @@
+# If you prefer the allow list template instead of the deny list, see community template:
+# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
+#
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.log
+
+.DS_Store
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+
+.idea/
+
+.env
+/log
+
+# Generated ent / ent_user code is committed (recommended by ent: https://entgo.io/docs/ci)
+
+
+env.toml
+env.*
+*.toml
+!env.example.toml
+
+# The swag output under docs/ is committed (same reason as ent: go build works without running swag)
+
+test/schemathesis/report/
+test/schemathesis/.schemathesis/
+__pycache__/
+
+# SQLite file created by the controller tests
+/internal/controller/test/test.db

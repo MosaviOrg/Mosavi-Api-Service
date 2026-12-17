@@ -1,0 +1,11 @@
+{
+  "metadata": {
+    "id": "832de64b08b61f1e9a2f8203f7c548ad065db58e5aaf2276e0794df542172c55",
+    "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "created_at": 1000,
+    "kind": 0,
+    "content": "{\"name\":\"nickname\",\"picture\":\"http://x/a.png\",\"about\":\"bio\"}",
+    "sig": "70ba6b94463487c2722269269f670057abd507c30d2ef6bdc5b3df8894c27a9c3d84b12447f947e2edb240e97c7c2093a9e82a6c4a9d368d51725b21fadad3fc",
+    "tags": []
+  }
+}
